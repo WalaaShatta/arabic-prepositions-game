@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة حروف الجر - الصف الثالث</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Arabic font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f7f4ee;
+            user-select: none;
+        }
+        /* Custom bubbly button shadows and 3D effects */
+        .btn-bubbly {
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0px 0px rgba(0,0,0,0.15);
+        }
+        .btn-bubbly:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0px 0px rgba(0,0,0,0.15);
+        }
+        /* Floating animations for kids theme */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(1deg); }
+        }
+        .floating-element {
+            animation: float 4s ease-in-out infinite;
+        }
+        /* Shake animation for wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .shake-animation {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .welcome-illustration {
+            width: 118px;
+            height: 90px;
+            display: grid;
+            place-items: center;
+            position: relative;
+            margin-bottom: 4px;
+        }
+        .book-shape {
+            width: 108px;
+            height: 72px;
+            display: grid;
+            place-items: center;
+            background: #fffdf8;
+            border: 3px solid #2f6f58;
+            border-radius: 8px 8px 18px 18px;
+            color: #2f6f58;
+            font-size: 28px;
+            font-weight: 900;
+            box-shadow: 7px 7px 0 #d7c7a7;
+            transform: rotate(-2deg);
+        }
+        .book-shape::after {
+            content: "";
+            position: absolute;
+            width: 2px;
+            height: 58px;
+            background: #d7c7a7;
+            top: 15px;
+            left: 58px;
+        }
+        .rule-dot {
+            width: 9px;
+            height: 9px;
+            margin-top: 9px;
+            border-radius: 50%;
+            background: #2f6f58;
+            flex: 0 0 auto;
+        }
+        .feedback-symbol {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #f4f1e9;
+            color: #2f6f58;
+            font-size: 34px;
+            font-weight: 900;
+            border: 2px solid #d8d1c3;
+        }
+        .cert-mark { font-size: 1.5rem; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 md:p-6 overflow-x-hidden">
+
+    <script>
+        // Sound effects synthesis using Web Audio API to avoid external asset dependency
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+        }
+
+        function playSound(type) {
+            initAudio();
+            if (!audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            
+            if (type === 'success') {
+                // Happy high pitch chime chord
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'fail') {
+                // Sad buzzer sound
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.3);
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'click') {
+                // Soft bubbly click
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.08);
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'victory') {
+                // Epic completion fanfare
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, index) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(freq, now + index * 0.1);
+                    g.gain.setValueAtTime(0.2, now + index * 0.1);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + index * 0.1 + 0.4);
+                    o.start(now + index * 0.1);
+                    o.stop(now + index * 0.1 + 0.4);
+                });
+            }
+        }
+    </script>
+
+    <main class="w-full max-w-4xl bg-white rounded-3xl shadow-lg border-2 border-emerald-300 overflow-hidden flex flex-col relative my-auto">
+        
+        <!-- Header status bar (stars, level, score) -->
+        <header id="game-header" class="hidden bg-emerald-700 p-4 text-white flex flex-wrap justify-between items-center border-b border-emerald-800">
+            <div class="flex items-center gap-2">
+                <span class="text-xl md:text-2xl font-black">البطل: <span id="header-player-name" class="text-yellow-200">صديقنا</span></span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-800 px-3 py-1 rounded-full flex items-center gap-1 font-bold text-sm md:text-base">
+                    <span>المستوى:</span>
+                    <span id="level-indicator">1 / 3</span>
+                </div>
+                <div class="bg-white/15 px-3 py-1 rounded-lg flex items-center gap-1 font-bold text-sm md:text-base">
+                    <span>النقاط:</span>
+                    <span id="stars-count">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area where dynamic screens load -->
+        <div id="screen-container" class="p-4 md:p-8 flex-grow flex flex-col justify-center min-h-[450px]">
+            
+            <!-- SCREEN 1: Welcome and Name Entry -->
+            <div id="screen-welcome" class="text-center py-6 flex flex-col items-center gap-6">
+                <div class="welcome-illustration" aria-hidden="true"><span class="book-shape">أ ب</span></div>
+                <h1 class="text-3xl md:text-5xl font-black text-emerald-600 leading-tight">لعبة حروف الجر</h1>
+                <p class="text-lg md:text-xl text-emerald-800 font-semibold max-w-lg">
+                    مرحبًا بك. اختر حرف الجر المناسب، وصنّف الكلمات، ثم أكمل التحدّي الأخير.
+                </p>
+                
+                <div class="w-full max-w-md mt-4">
+                    <label for="player-name" class="block text-emerald-700 font-bold mb-2 text-right">اكتب اسمك:</label>
+                    <input type="text" id="player-name" placeholder="اكتب اسمك هنا..." class="w-full px-5 py-3 rounded-2xl border-3 border-emerald-300 focus:outline-none focus:ring-4 focus:ring-emerald-200 text-lg text-center font-bold text-emerald-900">
+                </div>
+
+                <div class="flex flex-col gap-3 w-full max-w-xs">
+                    <button onclick="startGame()" class="btn-bubbly w-full bg-amber-200 hover:bg-amber-300 text-amber-950 font-black text-xl md:text-2xl px-8 py-4 rounded-2xl border-b-4 border-amber-500">
+                        ابدأ اللعب
+                    </button>
+                    <button onclick="showInstructions()" class="text-emerald-600 font-bold hover:underline text-sm md:text-base">
+                        طريقة اللعب
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCREEN 2: Instructions Modal/Screen -->
+            <div id="screen-instructions" class="hidden text-right space-y-4">
+                <h2 class="text-2xl md:text-3xl font-black text-emerald-700 text-center flex items-center justify-center gap-2">
+                    <span>طريقة اللعب</span>
+                </h2>
+                <div class="bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-100 text-emerald-900 space-y-3 font-semibold text-base md:text-lg">
+                    <p class="flex items-start gap-2">
+                        <span class="rule-dot" aria-hidden="true"></span>
+                        <span>تتكون المغامرة من <strong>3 مستويات</strong>.</span>
+                    </p>
+                    <p class="flex items-start gap-2">
+                        <span class="rule-dot" aria-hidden="true"></span>
+                        <span><strong>المستوى الأول:</strong> ساعد الأرنب الصغير في عبور النهر بتركيب حرف الجر المناسب في الجسر ليمشي عليه!</span>
+                    </p>
+                    <p class="flex items-start gap-2">
+                        <span class="rule-dot" aria-hidden="true"></span>
+                        <span><strong>المستوى الثاني:</strong> فرز الجواهر السحرية، حدد هل الكلمة هي (حرف جر) أم (اسم مجرور) لتملأ صندوق الكنز!</span>
+                    </p>
+                    <p class="flex items-start gap-2">
+                        <span class="rule-dot" aria-hidden="true"></span>
+                        <span><strong>المستوى الثالث:</strong> فرقعة بالونات الحروف السريعة قبل انتهاء الوقت!</span>
+                    </p>
+                    <p class="flex items-start gap-2">
+                        <span class="rule-dot" aria-hidden="true"></span>
+                        <span>اجمع النجوم لتحصل في النهاية على <strong>شهادة إتمام باسمك</strong> المعتمدة باسمك!</span>
+                    </p>
+                </div>
+                <div class="text-center">
+                    <button onclick="goBackToWelcome()" class="btn-bubbly bg-emerald-500 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-2xl border-b-4 border-emerald-700 text-lg">
+                        العودة
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCREEN 3: Level 1 - Sentence Bridge Builder -->
+            <div id="screen-level1" class="hidden flex flex-col gap-6 text-center">
+                <div class="bg-blue-50 p-3 rounded-2xl border-2 border-blue-200 text-blue-900 font-bold text-sm md:text-base">
+                    المستوى الأول: اختر حرف الجر الصحيح لإكمال الجملة.
+                </div>
+                
+                <!-- Visual Scene: Rabbit and River -->
+                <div class="relative bg-gradient-to-b from-sky-200 to-emerald-100 h-40 rounded-2xl border-2 border-blue-300 overflow-hidden flex items-end justify-between p-4">
+                    <!-- Left side: Rabbit waiting -->
+                    <div id="l1-rabbit" class="text-4xl z-10 transition-all duration-1000 transform translate-x-0">🐰</div>
+                    
+                    <!-- Middle river with empty bridge frames -->
+                    <div class="absolute inset-x-0 bottom-0 h-10 bg-blue-400 flex justify-around items-center border-t-2 border-blue-500">
+                        <div class="text-white text-xs opacity-50">🌊 مياه جارية 🌊</div>
+                    </div>
+                    
+                    <!-- Visual bridge representing the sentence completion -->
+                    <div id="l1-bridge-plank" class="absolute left-1/4 right-1/4 bottom-8 h-4 bg-amber-700 rounded border-2 border-amber-900 shadow transform scale-0 transition-transform duration-500"></div>
+
+                    <!-- Right side: Carrots / Destination -->
+                    <div class="text-4xl z-10 animate-pulse">🥕🥕🥕</div>
+                </div>
+
+                <!-- Sentence Display -->
+                <div class="bg-emerald-50 p-6 rounded-2xl border-3 border-emerald-300">
+                    <p class="text-xl md:text-3xl font-black text-emerald-950 leading-relaxed" id="l1-sentence">
+                        يذهبُ التلميذُ <span class="text-amber-600 bg-amber-100 px-4 py-1 rounded-xl mx-2 border-2 border-dashed border-amber-400 animate-pulse">؟ ؟</span> الْمَدْرَسَةِ صباحاً.
+                    </p>
+                </div>
+
+                <!-- Multiple choice options -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="l1-options">
+                    <!-- Options injected by Javascript -->
+                </div>
+            </div>
+
+            <!-- SCREEN 4: Level 2 - Gems Classifier (حرف جر vs اسم مجرور) -->
+            <div id="screen-level2" class="hidden flex flex-col gap-6 text-center">
+                <div class="bg-amber-50 p-3 rounded-2xl border-2 border-amber-200 text-amber-900 font-bold text-sm md:text-base">
+                    المستوى الثاني: صنّف الكلمة إلى حرف جر أو اسم مجرور.
+                </div>
+
+                <div class="flex justify-center my-2">
+                    <!-- Active word/gem to classify -->
+                    <div id="l2-gem-card" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black text-2xl md:text-4xl py-6 px-12 rounded-3xl shadow-xl floating-element border-4 border-purple-300 transform duration-300 cursor-pointer">
+                        فِي
+                    </div>
+                </div>
+
+                <!-- Buckets for sorting -->
+                <div class="grid grid-cols-2 gap-4 md:gap-8 mt-4">
+                    <!-- Bucket 1: حرف جر -->
+                    <button onclick="classifyGem('preposition')" class="btn-bubbly bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-500 rounded-3xl p-6 flex flex-col items-center gap-2 text-emerald-950">
+                        <span class="text-4xl">📥</span>
+                        <span class="text-xl md:text-2xl font-black text-emerald-800">حَرْف جَرّ</span>
+                        <span class="text-xs text-emerald-600 font-bold">(مِنْ، إِلَى، عَنْ، عَلَى، فِي...)</span>
+                    </button>
+
+                    <!-- Bucket 2: اسم مجرور -->
+                    <button onclick="classifyGem('noun')" class="btn-bubbly bg-sky-100 hover:bg-sky-200 border-4 border-sky-500 rounded-3xl p-6 flex flex-col items-center gap-2 text-sky-950">
+                        <span class="text-4xl">📤</span>
+                        <span class="text-xl md:text-2xl font-black text-sky-800">اِسْم مَجْرُور</span>
+                        <span class="text-xs text-sky-600 font-bold">(الكلمة التي تأتي بعد حرف الجر مباشرة)</span>
+                    </button>
+                </div>
+
+                <!-- Level 2 Progress bar -->
+                <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden mt-4">
+                    <div id="l2-progress-bar" class="bg-gradient-to-r from-purple-500 to-indigo-500 h-full w-0 transition-all duration-300"></div>
+                </div>
+            </div>
+
+            <!-- SCREEN 5: Level 3 - Speed Balloon Popper -->
+            <div id="screen-level3" class="hidden flex flex-col gap-4 text-center relative">
+                <div class="bg-rose-50 p-3 rounded-2xl border-2 border-rose-200 text-rose-900 font-bold text-sm md:text-base flex justify-between items-center">
+                    <span>المستوى الثالث: اضغط على الكلمات التي تمثل حروف جر فقط.</span>
+                    <span class="bg-rose-600 text-white px-3 py-1 rounded-full font-black flex items-center gap-1">
+                        <span id="l3-timer">20</span>ث
+                    </span>
+                </div>
+
+                <!-- Instruction Prompt -->
+                <div class="text-lg md:text-xl font-black text-rose-800 animate-bounce">
+                    اختر حروف الجر فقط قبل انتهاء الوقت.
+                </div>
+
+                <!-- Game Canvas/Area for floating balloons -->
+                <div id="l3-balloon-area" class="relative w-full h-[320px] bg-sky-100 rounded-2xl border-3 border-dashed border-sky-300 overflow-hidden">
+                    <!-- Balloons will be spawned here via javascript dynamically -->
+                </div>
+            </div>
+
+            <!-- SCREEN 6: Victory & Certificate -->
+            <div id="screen-victory" class="hidden text-center flex flex-col items-center gap-6 py-4">
+                <div class="text-6xl md:text-7xl animate-bounce">أحسنت</div>
+                <h2 class="text-3xl md:text-5xl font-black text-yellow-600 leading-tight">أكملت لعبة حروف الجر</h2>
+                <p class="text-lg md:text-xl text-emerald-800 font-semibold max-w-lg">
+                    أكملت المستويات الثلاثة. يمكنك الآن طباعة شهادة الإتمام.
+                </p>
+
+                <!-- Certificate -->
+                <div id="certificate" class="relative bg-amber-50 border-8 border-double border-amber-500 p-6 md:p-8 rounded-2xl shadow-2xl max-w-2xl w-full text-amber-900 flex flex-col gap-4 transform transition-transform hover:scale-[1.02]">
+                    <div class="absolute top-4 right-4 text-4xl text-yellow-500 opacity-20">•</div>
+                    <div class="absolute bottom-4 left-4 text-4xl text-yellow-500 opacity-20">•</div>
+                    
+                    <h3 class="text-2xl md:text-3xl font-extrabold text-amber-800 border-b-2 border-amber-300 pb-2">شهادة إتمام نشاط حروف الجر</h3>
+                    <p class="text-base md:text-lg italic text-amber-700">تُمنح هذه الشهادة إلى:</p>
+                    
+                    <!-- Dynamic Name -->
+                    <div id="cert-player-name" class="text-3xl md:text-4xl font-black text-emerald-600 my-2 underline decoration-amber-400 decoration-wavy underline-offset-8">
+                        صديقنا البطل
+                    </div>
+
+                    <p class="text-sm md:text-base font-semibold leading-relaxed">
+                        لاجتيازه ببراعة وذكاء مستويات تحدي <span class="text-amber-800 font-black font-lg">"حروف الجر"</span> للصف الثالث الابتدائي، 
+                        وإتمامه التدريبات المطلوبة بنجاح.
+                    </p>
+
+                    <!-- Visual elements inside certificate -->
+                    <div class="flex justify-between items-center mt-4">
+                        <div class="text-right">
+                            <p class="text-xs text-amber-700 font-bold">التاريخ:</p>
+                            <p class="text-sm font-bold" id="cert-date">15 يونيو 2026</p>
+                        </div>
+                        <div class="flex items-center gap-1 text-yellow-500">
+                            <span class="cert-mark">•</span>
+                            <span class="cert-mark">•</span>
+                            <span class="cert-mark">•</span>
+                            <span class="cert-mark">•</span>
+                            <span class="cert-mark">•</span>
+                        </div>
+                        <div class="text-left">
+                            <p class="text-xs text-amber-700 font-bold">التوقيع:</p>
+                            <p class="text-sm font-black text-amber-800">المعلّمة</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-4 justify-center mt-2 w-full max-w-md">
+                    <button onclick="printCertificate()" class="btn-bubbly bg-sky-500 hover:bg-sky-600 text-white font-black px-6 py-3 rounded-2xl border-b-4 border-sky-700 flex items-center gap-2">
+                        <span>طباعة الشهادة</span>
+                    </button>
+                    <button onclick="restartGame()" class="btn-bubbly bg-emerald-500 hover:bg-emerald-800 text-white font-black px-6 py-3 rounded-2xl border-b-4 border-emerald-700 flex items-center gap-2">
+                        <span>إعادة اللعب</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Answer feedback dialog -->
+        <div id="feedback-dialog" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div id="feedback-box" class="bg-white rounded-3xl p-6 md:p-8 text-center max-w-sm w-full border-4 shadow-2xl flex flex-col items-center gap-4 transform transition-all duration-300 scale-95">
+                <div id="feedback-icon" class="feedback-symbol">✓</div>
+                <h3 id="feedback-title" class="text-2xl md:text-3xl font-black">إجابة رائعة!</h3>
+                <p id="feedback-text" class="text-emerald-800 font-semibold text-lg">إجابة صحيحة.</p>
+                <button id="feedback-btn" class="btn-bubbly text-white font-black px-8 py-3 rounded-2xl text-lg w-full">
+                    تابع المغامرة
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-slate-50 p-4 border-t border-slate-200 flex justify-between items-center text-xs md:text-sm text-slate-500">
+            <span>حقوق اللعبة محفوظة © 2026</span>
+            <span class="font-bold text-emerald-600">إعداد تعليمي للصف الثالث</span>
+        </footer>
+
+    </main>
+
+    <script>
+        // Game global state variables
+        let playerName = "";
+        let currentLevel = 1;
+        let stars = 0;
+        
+        // Level 1 variables
+        let l1CurrentIndex = 0;
+        const l1Questions = [
+            {
+                sentence: "يَذْهَبُ التِّلْمِيذُ <span class='text-amber-600 bg-amber-100 px-4 py-1 rounded-xl mx-2 border-2 border-dashed border-amber-400 animate-pulse'>...</span> الْمَدْرَسَةِ صَبَاحاً.",
+                options: ["مِنْ", "إِلَى", "عَنْ", "فِي"],
+                correct: "إِلَى",
+                explanation: "يذهبُ التلميذُ (إِلَى) المدرسة، لأن حرف الجر 'إلى' يفيد انتهاء الغاية والوصول للمكان!"
+            },
+            {
+                sentence: "يَعِيشُ السَّمَكُ <span class='text-amber-600 bg-amber-100 px-4 py-1 rounded-xl mx-2 border-2 border-dashed border-amber-400 animate-pulse'>...</span> الْمَاءِ.",
+                options: ["عَلَى", "فِي", "عَنْ", "إِلَى"],
+                correct: "فِي",
+                explanation: "يعيش السمكُ (فِي) الماء، لأن 'في' حرف جر يفيد الظرفية ومكان وجود الشيء بالداخل."
+            },
+            {
+                sentence: "يَبْحَثُ الْقِطُّ <span class='text-amber-600 bg-amber-100 px-4 py-1 rounded-xl mx-2 border-2 border-dashed border-amber-400 animate-pulse'>...</span> طَعَامِهِ.",
+                options: ["عَنْ", "عَلَى", "مِنْ", "بِـ"],
+                correct: "عَنْ",
+                explanation: "يبحثُ القطُّ (عَنْ) طعامه، لأن الفعل 'يبحث' يتبعه دائماً حرف الجر 'عن'."
+            },
+            {
+                sentence: "وَضَعْتُ الْكِتَابَ <span class='text-amber-600 bg-amber-100 px-4 py-1 rounded-xl mx-2 border-2 border-dashed border-amber-400 animate-pulse'>...</span> الْمَكْتَبِ.",
+                options: ["مِنْ", "إِلَى", "عَلَى", "فِي"],
+                correct: "عَلَى",
+                explanation: "وضعتُ الكتابَ (عَلَى) المكتب، لأن 'على' تفيد الفوقية والاستعلاء على الشيء."
+            }
+        ];
+
+        // Level 2 variables
+        let l2CurrentIndex = 0;
+        const l2Gems = [
+            { word: "فِي", category: "preposition" },
+            { word: "الْحَدِيقَةِ", category: "noun" },
+            { word: "إِلَى", category: "preposition" },
+            { word: "الْفَصْلِ", category: "noun" },
+            { word: "عَلَى", category: "preposition" },
+            { word: "الطَّاوِلَةِ", category: "noun" },
+            { word: "مِنْ", category: "preposition" },
+            { word: "الْبَيْتِ", category: "noun" }
+        ];
+
+        // Level 3 variables
+        let l3TimerInterval = null;
+        let l3TimerVal = 20;
+        let l3SpawnInterval = null;
+        let l3Score = 0;
+        const l3Words = [
+            { word: "مِنْ", isPreposition: true },
+            { word: "عَنْ", isPreposition: true },
+            { word: "عَلَى", isPreposition: true },
+            { word: "فِي", isPreposition: true },
+            { word: "إِلَى", isPreposition: true },
+            { word: "بِـ", isPreposition: true },
+            { word: "كَـ", isPreposition: true },
+            { word: "لِـ", isPreposition: true },
+            { word: "بَاب", isPreposition: false },
+            { word: "كِتَاب", isPreposition: false },
+            { word: "يَقْرَأُ", isPreposition: false },
+            { word: "الْوَلَد", isPreposition: false },
+            { word: "شَجَرَة", isPreposition: false },
+            { word: "أَحْمَد", isPreposition: false }
+        ];
+
+        function showScreen(screenId) {
+            // Hide all screens
+            const screens = ['screen-welcome', 'screen-instructions', 'screen-level1', 'screen-level2', 'screen-level3', 'screen-victory'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            // Show requested screen
+            document.getElementById(screenId).classList.remove('hidden');
+            playSound('click');
+        }
+
+        function showInstructions() {
+            showScreen('screen-instructions');
+        }
+
+        function goBackToWelcome() {
+            showScreen('screen-welcome');
+        }
+
+        // Custom notification dialog instead of alert()
+        function showFeedback(isCorrect, title, message, callback) {
+            const dialog = document.getElementById('feedback-dialog');
+            const box = document.getElementById('feedback-box');
+            const icon = document.getElementById('feedback-icon');
+            const titleEl = document.getElementById('feedback-title');
+            const textEl = document.getElementById('feedback-text');
+            const btn = document.getElementById('feedback-btn');
+
+            dialog.classList.remove('hidden');
+            box.className = "bg-white rounded-3xl p-6 md:p-8 text-center max-w-sm w-full border-4 shadow-2xl flex flex-col items-center gap-4 transform transition-all duration-300 scale-100";
+            
+            if (isCorrect) {
+                playSound('success');
+                box.classList.add('border-emerald-500');
+                icon.textContent = "✓";
+                titleEl.textContent = title;
+                titleEl.className = "text-2xl md:text-3xl font-black text-emerald-600";
+                textEl.textContent = message;
+                btn.className = "btn-bubbly bg-emerald-500 hover:bg-emerald-800 text-white font-black px-8 py-3 rounded-2xl text-lg w-full border-b-4 border-emerald-700";
+            } else {
+                playSound('fail');
+                box.classList.add('border-rose-500', 'shake-animation');
+                icon.textContent = "!";
+                titleEl.textContent = title;
+                titleEl.className = "text-2xl md:text-3xl font-black text-rose-600";
+                textEl.textContent = message;
+                btn.className = "btn-bubbly bg-rose-500 hover:bg-rose-600 text-white font-black px-8 py-3 rounded-2xl text-lg w-full border-b-4 border-rose-700";
+                
+                // Clear animation class after delay to allow re-shake
+                setTimeout(() => {
+                    box.classList.remove('shake-animation');
+                }, 500);
+            }
+
+            btn.onclick = function() {
+                dialog.classList.add('hidden');
+                playSound('click');
+                if (callback) callback();
+            };
+        }
+
+        function startGame() {
+            const inputName = document.getElementById('player-name').value.trim();
+            if (inputName === "") {
+                showFeedback(false, "عفواً يا بطل!", "الرجاء كتابة اسمك لنتمكن من تزيين شهادتك به في النهاية!", null);
+                return;
+            }
+            playerName = inputName;
+            document.getElementById('header-player-name').textContent = playerName;
+            document.getElementById('cert-player-name').textContent = playerName;
+            
+            // Show header with info
+            document.getElementById('game-header').classList.remove('hidden');
+            
+            // Set current date on certificate
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('cert-date').textContent = new Date().toLocaleDateString('ar-EG', options);
+
+            // Start Level 1
+            startLevel1();
+        }
+
+        function restartGame() {
+            stars = 0;
+            currentLevel = 1;
+            l1CurrentIndex = 0;
+            l2CurrentIndex = 0;
+            document.getElementById('stars-count').textContent = stars;
+            startLevel1();
+        }
+
+        function startLevel1() {
+            currentLevel = 1;
+            l1CurrentIndex = 0;
+            document.getElementById('level-indicator').textContent = "1 / 3";
+            showScreen('screen-level1');
+            loadL1Question();
+        }
+
+        function loadL1Question() {
+            // Reset rabbit bridge visually
+            document.getElementById('l1-rabbit').style.transform = `translateX(0px)`;
+            document.getElementById('l1-bridge-plank').classList.add('scale-0');
+
+            if (l1CurrentIndex >= l1Questions.length) {
+                // Done with Level 1, go to Level 2
+                showFeedback(true, "عمل مذهل!", "لقد ساعدت الأرنب على اجتياز النهر بأكمله بنجاح! هيا بنا إلى المستوى الثاني لنجمع الجواهر السحرية!", () => {
+                    startLevel2();
+                });
+                return;
+            }
+
+            const currentQ = l1Questions[l1CurrentIndex];
+            document.getElementById('l1-sentence').innerHTML = currentQ.sentence;
+
+            // Generate buttons dynamically
+            const optionsContainer = document.getElementById('l1-options');
+            optionsContainer.innerHTML = '';
+
+            currentQ.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "btn-bubbly bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xl py-3 rounded-2xl border-b-4 border-amber-400 transition-all text-center";
+                btn.textContent = opt;
+                btn.onclick = () => checkL1Answer(opt);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkL1Answer(selectedOption) {
+            const currentQ = l1Questions[l1CurrentIndex];
+            if (selectedOption === currentQ.correct) {
+                // Correct answer animation triggers
+                stars += 10;
+                document.getElementById('stars-count').textContent = stars;
+
+                // Move rabbit to the right dynamically
+                document.getElementById('l1-bridge-plank').classList.remove('scale-0');
+                document.getElementById('l1-rabbit').style.transform = `translateX(-150px)`;
+
+                showFeedback(true, "أحسنت! إجابة صحيحة", currentQ.explanation, () => {
+                    l1CurrentIndex++;
+                    loadL1Question();
+                });
+            } else {
+                showFeedback(false, "حاول مجدداً يا بطل!", "فكر جيداً في الكلمة التي تناسب الجملة لإتمام المعنى بشكل سليم.", null);
+            }
+        }
+
+        function startLevel2() {
+            currentLevel = 2;
+            l2CurrentIndex = 0;
+            document.getElementById('level-indicator').textContent = "2 / 3";
+            showScreen('screen-level2');
+            loadL2Gem();
+        }
+
+        function loadL2Gem() {
+            if (l2CurrentIndex >= l2Gems.length) {
+                // Finished Level 2, go to Level 3
+                showFeedback(true, "يا لك من ذكي!", "لقد فرزت كل الجواهر السحرية وصنفت حروف الجر والأسماء المجرورة بنجاح رائع! حان وقت تحدي بالونات الحروف السريعة!", () => {
+                    startLevel3();
+                });
+                return;
+            }
+
+            // Update Progress Bar
+            const progressPercentage = (l2CurrentIndex / l2Gems.length) * 100;
+            document.getElementById('l2-progress-bar').style.width = `${progressPercentage}%`;
+
+            // Display current gem
+            const currentGem = l2Gems[l2CurrentIndex];
+            const gemCard = document.getElementById('l2-gem-card');
+            gemCard.textContent = currentGem.word;
+
+            // Give random gem gradient colors dynamically
+            const gradients = [
+                'from-purple-500 to-indigo-500',
+                'from-pink-500 to-rose-500',
+                'from-cyan-500 to-blue-500',
+                'from-amber-500 to-orange-500'
+            ];
+            const randomGrad = gradients[l2CurrentIndex % gradients.length];
+            gemCard.className = `bg-gradient-to-r ${randomGrad} text-white font-black text-2xl md:text-4xl py-6 px-12 rounded-3xl shadow-xl floating-element border-4 border-white/50 transform duration-300 cursor-pointer`;
+        }
+
+        function classifyGem(selectedCategory) {
+            const currentGem = l2Gems[l2CurrentIndex];
+            if (selectedCategory === currentGem.category) {
+                stars += 10;
+                document.getElementById('stars-count').textContent = stars;
+                
+                // Success mini visual effect before feedback
+                const card = document.getElementById('l2-gem-card');
+                card.classList.add('scale-110');
+                
+                setTimeout(() => {
+                    card.classList.remove('scale-110');
+                    l2CurrentIndex++;
+                    loadL2Gem();
+                }, 400);
+
+                playSound('success');
+            } else {
+                let helpfulHint = currentGem.category === "preposition" 
+                    ? `الكلمة "${currentGem.word}" هي حرف جر لأنه يجر الاسم الذي بعده.` 
+                    : `الكلمة "${currentGem.word}" هي اسم مجرور لأنها جاءت مباشرة بعد حرف جر وتحمل كسرة أو تنوين كسر في نهايتها!`;
+                showFeedback(false, "ليست هذه الخزانة!", helpfulHint, null);
+            }
+        }
+
+        function startLevel3() {
+            currentLevel = 3;
+            l3Score = 0;
+            l3TimerVal = 20;
+            document.getElementById('level-indicator').textContent = "3 / 3";
+            document.getElementById('l3-timer').textContent = l3TimerVal;
+            
+            // Clean up old elements inside balloon canvas container
+            const area = document.getElementById('l3-balloon-area');
+            area.innerHTML = '';
+
+            showScreen('screen-level3');
+
+            // Set up a game clock
+            clearInterval(l3TimerInterval);
+            l3TimerInterval = setInterval(() => {
+                l3TimerVal--;
+                document.getElementById('l3-timer').textContent = l3TimerVal;
+                
+                if (l3TimerVal <= 0) {
+                    endLevel3();
+                }
+            }, 1000);
+
+            // Periodically spawn balloons
+            clearInterval(l3SpawnInterval);
+            l3SpawnInterval = setInterval(spawnBalloon, 800);
+        }
+
+        function spawnBalloon() {
+            const area = document.getElementById('l3-balloon-area');
+            if (!area) return;
+
+            // Pick a random word from the dataset
+            const randomItem = l3Words[Math.floor(Math.random() * l3Words.length)];
+
+            // Create balloon container
+            const balloon = document.createElement('div');
+            balloon.className = "absolute flex flex-col items-center justify-center cursor-pointer transition-transform select-none";
+            
+            // Randomize visual attributes
+            const colors = [
+                'bg-rose-400 border-rose-600',
+                'bg-sky-400 border-sky-600',
+                'bg-yellow-400 border-amber-500',
+                'bg-emerald-400 border-emerald-600',
+                'bg-purple-400 border-purple-600'
+            ];
+            const chosenColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            // Styling balloon structure dynamically
+            balloon.style.width = "75px";
+            balloon.style.height = "90px";
+            balloon.style.borderRadius = "50% 50% 50% 50% / 40% 40% 60% 60%";
+            balloon.className += ` ${chosenColor} border-3 text-white font-black shadow-lg text-lg`;
+            
+            // String attachment underneath balloon
+            const string = document.createElement('div');
+            string.className = "absolute bg-slate-400 w-0.5 h-10 top-[90px] left-1/2 transform -translate-x-1/2";
+            balloon.appendChild(string);
+
+            // Word element inside balloon
+            const textEl = document.createElement('span');
+            textEl.textContent = randomItem.word;
+            textEl.className = "z-10 text-shadow text-center text-sm md:text-base px-1";
+            balloon.appendChild(textEl);
+
+            // Starting coordinates
+            const maxLeft = area.clientWidth - 85;
+            const randomLeft = Math.floor(Math.random() * maxLeft);
+            balloon.style.left = `${randomLeft}px`;
+            balloon.style.bottom = "-110px"; // Spawn off-screen bottom
+
+            area.appendChild(balloon);
+
+            // Setup popping event handler
+            balloon.onclick = (e) => {
+                e.stopPropagation();
+                popBalloon(balloon, randomItem);
+            };
+
+            // Touch support
+            balloon.ontouchstart = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                popBalloon(balloon, randomItem);
+            };
+
+            // Floating movement loop
+            let bottomPos = -110;
+            const speed = 1.5 + Math.random() * 2.5; // Random speed factor
+            
+            function moveUp() {
+                if (l3TimerVal <= 0) {
+                    balloon.remove();
+                    return;
+                }
+                bottomPos += speed;
+                balloon.style.bottom = `${bottomPos}px`;
+                
+                // Remove if it floats off top boundary
+                if (bottomPos > area.clientHeight) {
+                    balloon.remove();
+                } else {
+                    requestAnimationFrame(moveUp);
+                }
+            }
+            requestAnimationFrame(moveUp);
+        }
+
+        function popBalloon(balloonElement, itemData) {
+            // Popping visual expansion
+            balloonElement.style.transform = "scale(1.4)";
+            balloonElement.style.opacity = "0";
+            playSound('click');
+
+            setTimeout(() => {
+                balloonElement.remove();
+            }, 100);
+
+            // Scoring checking
+            if (itemData.isPreposition) {
+                stars += 15;
+                l3Score += 15;
+                document.getElementById('stars-count').textContent = stars;
+                
+                // Floating point indicator
+                createScoreIndicator("+15 نقطة", event);
+            } else {
+                stars = Math.max(0, stars - 5);
+                document.getElementById('stars-count').textContent = stars;
+                createScoreIndicator("-5 نقاط", event);
+            }
+        }
+
+        // Floating popup score text effect
+        function createScoreIndicator(text, clickEvent) {
+            const area = document.getElementById('l3-balloon-area');
+            const ind = document.createElement('div');
+            ind.textContent = text;
+            ind.className = "absolute text-emerald-600 font-extrabold text-lg pointer-events-none animate-bounce z-25 bg-white/80 px-2 py-0.5 rounded-full shadow";
+            
+            // Positioning near where clicked/tapped
+            if (clickEvent && clickEvent.clientX) {
+                const rect = area.getBoundingClientRect();
+                ind.style.left = `${clickEvent.clientX - rect.left}px`;
+                ind.style.top = `${clickEvent.clientY - rect.top}px`;
+            } else {
+                ind.style.left = "50%";
+                ind.style.top = "50%";
+            }
+            
+            area.appendChild(ind);
+            setTimeout(() => {
+                ind.remove();
+            }, 800);
+        }
+
+        function endLevel3() {
+            clearInterval(l3TimerInterval);
+            clearInterval(l3SpawnInterval);
+
+            // Pop elements still remaining
+            const area = document.getElementById('l3-balloon-area');
+            area.innerHTML = '';
+
+            playSound('victory');
+
+            showFeedback(true, "انتهت مغامرة البالونات!", `رائع جداً! لقد حصلت على مجموع ${stars} نقطة في اللعبة. يمكنك الآن مشاهدة شهادة الإتمام.`, () => {
+                showVictoryScreen();
+            });
+        }
+
+        function showVictoryScreen() {
+            showScreen('screen-victory');
+            // Hide the header on certificate screen to look cleaner
+            document.getElementById('game-header').classList.add('hidden');
+        }
+
+        // Action to trigger system printing / saving of certificate
+        function printCertificate() {
+            // Simple neat print logic that optimizes visibility
+            const printContent = document.getElementById('certificate').innerHTML;
+            const originalContent = document.body.innerHTML;
+
+            // Open simple print dialog setup
+            window.print();
+        }
+    </script>
+</body>
+</html>
